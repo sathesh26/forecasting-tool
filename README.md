@@ -15,7 +15,6 @@ A browser-based time-series forecasting application that runs entirely in your b
 - **Automated insights** — trend detection, seasonality analysis, anomaly flagging, data quality score
 - **CSV/Excel upload** — drag-and-drop or file picker, max 5 MB
 - **CSV export** — download full projection with fitted values and all forecast horizons
-- **Zero dependencies to install** — just open `index.html` or serve locally
 
 ---
 
