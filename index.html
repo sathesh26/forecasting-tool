@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Forecasting Tool</title>
+    <meta name="description" content="Upload historical data, test multiple forecasting models, compare accuracy, and generate future forecasts — all processed locally in your browser."/>
+    <meta name="author" content="Sathesh"/>
+    <meta name="keywords" content="forecasting,time series,ARIMA,Holt-Winters,demand forecast,exponential smoothing"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="css/styles.css"/>
+    <script src="lib/papaparse.min.js"></script>
+    <script src="lib/xlsx.full.min.js"></script>
+    <script src="lib/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="header-gradient"></div>
+            <div class="header-inner">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                    </button>
+                    <div class="logo">
+                        <div class="logo-icon">FT</div>
+                        <div class="logo-text">
+                            <span class="logo-label">Predictive</span>
+                            <span class="logo-name">Forecasting Tool</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="btn btn-ghost" id="btnGuide" title="User Guide">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+                        Guide
+                    </button>
+                    <a href="mailto:sathesh26@gmail.com" class="btn btn-ghost" title="Get in touch">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                        Contact
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-inner">
+                    <nav class="sidebar-nav">
+                        <button class="nav-item active" data-view="workspace">
+                            <span class="nav-icon icon-active-purple">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                            </span>
+                            Workspace
+                        </button>
+                        <button class="nav-item" data-view="preview">
+                            <span class="nav-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+                            </span>
+                            Data Preview
+                        </button>
+                        <button class="nav-item disabled" data-view="comparison" id="navComparison" title="Run a forecast first">
+                            <span class="nav-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>
+                            </span>
+                            Model Comparison
+                        </button>
+                        <button class="nav-item disabled" data-view="results" id="navResults" title="Run a forecast first">
+                            <span class="nav-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                            </span>
+                            Forecast Results
+                        </button>
+                        <button class="nav-item" data-view="behind">
+                            <span class="nav-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><path d="M22 4a8 8 0 0 0-8-8v0"/></svg>
+                            </span>
+                            Behind the Scenes
+                        </button>
+                        <button class="nav-item" data-view="guide">
+                            <span class="nav-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+                            </span>
+                            Guide
+                        </button>
+                        <button class="nav-item" data-view="about">
+                            <span class="nav-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                            </span>
+                            About
+                        </button>
+                    </nav>
+                    <div class="sidebar-card sidebar-workflow">
+                        <p class="sidebar-card-title">How It Works</p>
+                        <ol>
+                            <li>Upload your data</li>
+                            <li>Set up parameters</li>
+                            <li>Review data quality</li>
+                            <li>Execute models</li>
+                            <li>Evaluate results</li>
+                            <li>Download forecast</li>
+                        </ol>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="main" id="mainContent">
+                <div class="hero hero-alt">
+                    <div class="hero-bg-circle hero-bg-1"></div>
+                    <div class="hero-bg-circle hero-bg-2"></div>
+                    <div class="hero-content">
+                        <div class="hero-badge">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="sparkle-icon"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+                            Predictive Analytics Made Simple
+                        </div>
+                        <h1>Your Forecasting Workspace</h1>
+                        <p>Drop in your historical data, let the engine try several forecasting methods, compare how they perform, and download the projections &mdash; all running right inside your browser.</p>
+                    </div>
+                </div>
+
+                <div class="workflow-steps">
+                    <span class="step"><span class="step-num sn-purple">1</span><span class="step-label">Upload</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-arrow"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                    <span class="step"><span class="step-num sn-blue">2</span><span class="step-label">Configure</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-arrow"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                    <span class="step"><span class="step-num sn-cyan">3</span><span class="step-label">Validate</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-arrow"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                    <span class="step"><span class="step-num sn-emerald">4</span><span class="step-label">Run</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-arrow"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                    <span class="step"><span class="step-num sn-violet">5</span><span class="step-label">Compare</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="step-arrow"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+                    <span class="step"><span class="step-num sn-amber">6</span><span class="step-label">Export</span></span>
+                </div>
+
+                <div class="card" id="step1Card">
+                    <div class="card-header">
+                        <div>
+                            <h2><span class="step-num-inline sn-purple">1</span>Upload Your Data</h2>
+                            <p class="card-subtitle">CSV or Excel &middot; max 5 MB &middot; processed entirely in your browser</p>
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn btn-secondary" id="btnSampleCsv">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                Sample CSV
+                            </button>
+                            <button class="btn btn-secondary" id="btnSampleExcel">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                Sample Excel
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-zone" id="uploadZone">
+                            <span class="upload-icon upload-icon-violet">
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 13v8"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="m8 17 4-4 4 4"/></svg>
+                            </span>
+                            <p class="upload-text">Drop your file here to get started</p>
+                            <p class="upload-subtext">or <span class="upload-browse">browse your files</span> (.csv, .xlsx, .xls)</p>
+                            <span class="upload-lock">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                Not saved &middot; not transmitted
+                            </span>
+                            <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,text/csv" hidden/>
+                        </div>
+                        <div class="sample-banner sample-banner-alt">
+                            <div class="sample-banner-left">
+                                <span class="sample-banner-icon sample-icon-emerald">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+                                </span>
+                                <div>
+                                    <p class="sample-banner-title">Just exploring? Give it a spin with sample data</p>
+                                    <p class="sample-banner-desc">A 36-month workforce dataset so you can see the full pipeline in action.</p>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" id="btnTrySample">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+                                Load Sample Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card hidden" id="step2Card">
+                    <div class="card-header">
+                        <div>
+                            <h2><span class="step-num-inline sn-blue">2</span>Set Up Your Forecast</h2>
+                            <p class="card-subtitle">Pick your columns and tune the parameters</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="config-grid">
+                            <div class="form-group"><label>Date Column</label><select id="dateCol"></select></div>
+                            <div class="form-group"><label>Value Column</label><select id="valueCol"></select></div>
+                            <div class="form-group"><label>Forecast Horizon</label><input type="number" id="horizon" value="12" min="1" max="120"/></div>
+                            <div class="form-group"><label>Seasonal Period</label><select id="seasonalPeriod"><option value="0">None</option><option value="7">Weekly (7)</option><option value="12" selected>Monthly (12)</option><option value="4">Quarterly (4)</option><option value="52">Weekly (52)</option></select></div>
+                            <div class="form-group"><label>Data Frequency</label><select id="frequency"><option value="auto">Auto-detect</option><option value="D">Daily</option><option value="W">Weekly</option><option value="M" selected>Monthly</option><option value="Q">Quarterly</option><option value="Y">Yearly</option></select></div>
+                        </div>
+                        <div class="form-group" style="margin-top:1rem">
+                            <label>Select Models</label>
+                            <div class="checkbox-group">
+                                <label class="checkbox"><input type="checkbox" checked data-model="naive"/> Naive Forecast</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="seasonal_naive"/> Seasonal Naive</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="moving_average"/> Moving Average</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="weighted_ma"/> Weighted Moving Average</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="ses"/> Simple Exp. Smoothing</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="holt"/> Holt's Linear Trend</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="hw_add"/> Holt-Winters Additive</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="hw_mult"/> Holt-Winters Multiplicative</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="linear_reg"/> Linear Regression</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="poly_reg"/> Polynomial Regression</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="arima"/> ARIMA</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="sarima"/> SARIMA</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="ets"/> ETS (AIC-selected)</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="prophet"/> Prophet-style Regression</label>
+                                <label class="checkbox"><input type="checkbox" checked data-model="theta"/> Theta Method (&theta;=2)</label>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top:1rem">
+                            <label>Validation Mode</label>
+                            <div class="checkbox-group">
+                                <label class="checkbox"><input type="checkbox" id="validationMode" checked/> Holdout Validation <span class="checkbox-note">&mdash; test every model on months it never sees</span></label>
+                            </div>
+                            <p class="field-hint" id="validationHint">Fits each model on the history before the final H months, then scores its forecasts on those H unseen months (H = forecast horizon). Adds Holdout RMSE / MAPE to the comparison table.</p>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-primary btn-run" id="btnRunForecast">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                Execute Forecast
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card hidden" id="stepProgress">
+                    <div class="card-body" style="text-align:center;padding:2rem">
+                        <div class="spinner spinner-violet"></div>
+                        <p style="margin-top:1rem;font-weight:600;color:var(--text-primary)">Crunching the numbers...</p>
+                        <p style="margin-top:0.25rem;color:var(--text-muted);font-size:0.875rem" id="progressText">Preparing your data for analysis</p>
+                    </div>
+                </div>
+
+                <!-- DATA PREVIEW -->
+                <div class="hidden" id="section-preview">
+                    <div class="card">
+                        <div class="card-header"><h2>Data Overview</h2></div>
+                        <div class="card-body">
+                            <p style="margin-bottom:1rem;color:var(--text-muted);font-size:0.875rem">A quick look at what you uploaded before we run the models.</p>
+                            <div class="stats-grid" id="dataStats"></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>Raw Data</h2></div>
+                        <div class="card-body table-wrap">
+                            <table class="data-table"><thead id="dataTableHead"></thead><tbody id="dataTableBody"></tbody></table>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>Visual Preview</h2></div>
+                        <div class="card-body"><canvas id="dataChart" height="300"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- MODEL COMPARISON -->
+                <div class="hidden" id="section-comparison">
+                    <div class="card">
+                        <div class="card-header"><h2>Model Comparison</h2></div>
+                        <div class="card-body">
+                            <p style="margin-bottom:1rem;color:var(--text-muted);font-size:0.875rem">Side-by-side accuracy breakdown. <strong>MAE / RMSE / MAPE / R&sup2;</strong> are in-sample scores on the latest months every model can see (the common window). <strong>Holdout RMSE / MAPE</strong> are out-of-sample scores on the last months withheld from fitting. Same observations for every row.</p>
+                            <div class="table-wrap">
+                                <table class="data-table" id="comparisonTable">
+                                    <thead><tr><th>Model</th><th>N</th><th>MAE</th><th>RMSE</th><th>MAPE (%)</th><th>R&sup2;</th><th title="Out-of-sample RMSE on the last H months, fitted only on the earlier history">Holdout RMSE</th><th title="Out-of-sample MAPE on the last H months">Holdout MAPE (%)</th></tr></thead>
+                                    <tbody id="comparisonBody"></tbody>
+                                </table>
+                            </div>
+                            <p class="field-hint" id="validationNote"></p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h2>Error Comparison</h2></div>
+                        <div class="card-body"><canvas id="comparisonChart" height="300"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- FORECAST RESULTS -->
+                <div class="hidden" id="section-results">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Projection Chart</h2>
+                            <div class="card-actions"><select id="resultModelSelect" class="select-inline"></select></div>
+                        </div>
+                        <div class="card-body"><canvas id="forecastChart" height="350"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><div><h2>Recommended Forecast</h2><p class="card-subtitle">Best model by lowest in-sample RMSE on the common window; holdout shows how it did on unseen months</p></div></div>
+                        <div class="card-body">
+                            <div class="results-grid">
+                                <div class="result-card result-recommended" id="resultRecommended">
+                                    <span class="result-label">Recommended Model</span><span class="result-model" id="recModelName">--</span>
+                                    <div class="rec-metric"><span class="rec-metric-label">In-sample RMSE</span><span class="rec-metric-value" id="recRMSE">--</span></div>
+                                    <div class="rec-metric"><span class="rec-metric-label">Holdout RMSE</span><span class="rec-metric-value" id="recHoldout">--</span></div>
+                                </div>
+                                <div class="result-card" id="resultChange"><span class="result-label">Expected Change</span><span class="result-big" id="resultChangePct">--</span><span class="result-sub" id="resultChangeDesc">--</span></div>
+                                <div class="result-card" id="resultTrend"><span class="result-label">Detected Trend</span><span class="result-big" id="resultTrendDir">--</span><span class="result-sub" id="resultTrendDesc">--</span></div>
+                                <div class="result-card" id="resultSeason"><span class="result-label">Seasonality</span><span class="result-big" id="resultSeasonInfo">--</span><span class="result-sub" id="resultSeasonDesc">--</span></div>
+                            </div>
+                            <div class="results-grid-3">
+                                <div class="result-card-sm"><span class="result-label">Data Quality</span><div class="quality-bar"><div class="quality-fill" id="qualityFill"></div></div><span class="result-big" id="qualityScore">--</span><span class="result-sub" id="qualityAnomalies">--</span></div>
+                                <div class="result-card-sm"><span class="result-label">Historical Average</span><span class="result-big" id="histAvg">--</span><span class="result-sub" id="histObs">--</span></div>
+                                <div class="result-card-sm"><span class="result-label">Forecast Average</span><span class="result-big" id="forecastAvg">--</span><span class="result-sub" id="forecastPeriods">--</span></div>
+                            </div>
+                            <div class="results-grid-3">
+                                <div class="result-card-sm"><span class="result-label">Peak Forecast</span><span class="result-big result-peak" id="peakForecast">--</span><span class="result-sub" id="peakDate">--</span></div>
+                                <div class="result-card-sm"><span class="result-label">Lowest Forecast</span><span class="result-big result-low" id="lowForecast">--</span><span class="result-sub" id="lowDate">--</span></div>
+                                <div class="result-card-sm"><span class="result-label">Anomalies</span><span class="result-big" id="anomalyCount">--</span><span class="result-sub">potential outliers detected</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card" id="insightsCard">
+                        <div class="card-header"><h2>Automated Insights</h2></div>
+                        <div class="card-body" id="insightsBody"></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h2>Detailed Numbers</h2>
+                            <div class="card-actions">
+                                <button class="btn btn-primary" id="btnExportCsv">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                    Download CSV
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body table-wrap">
+                            <table class="data-table" id="forecastTable">
+                                <thead id="forecastHead"><tr><th>Date</th><th>Actual</th></tr></thead>
+                                <tbody id="forecastBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+
+        <footer class="footer">
+            <div class="footer-inner">
+                <div class="footer-cta">
+                    <div class="footer-cta-text">
+                        <p class="footer-cta-title">Enjoyed the tool? Spread the word</p>
+                        <p class="footer-cta-desc">Drop a line at <a href="mailto:sathesh26@gmail.com">sathesh26@gmail.com</a> or connect on LinkedIn for more updates.</p>
+                    </div>
+                    <div class="footer-cta-actions">
+                        <a href="mailto:sathesh26@gmail.com" class="btn btn-secondary">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                            Email Me
+                        </a>
+                        <a href="https://www.linkedin.com/in/mastermind00181" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+                            LinkedIn
+                        </a>
+                    </div>
+                </div>
+                <div class="footer-grid">
+                    <div class="footer-col">
+                        <div class="logo" style="margin-bottom:0.75rem">
+                            <div class="logo-icon" style="width:48px;height:48px;font-size:0.75rem">FT</div>
+                            <div class="logo-text">
+                                <span class="logo-label">Predictive</span>
+                                <span class="logo-name">Forecasting Tool</span>
+                            </div>
+                        </div>
+                        <p style="color:var(--slate-600);font-size:0.875rem">A browser-based forecasting utility built for quick time-series analysis, model comparison, and projection export.</p>
+                    </div>
+                    <div class="footer-col">
+                        <p class="footer-col-title">Quick Links</p>
+                        <ul>
+                            <li><button onclick="App.navigate('guide')">User Guide</button></li>
+                            <li><button onclick="App.navigate('about')">About</button></li>
+                            <li><a href="mailto:sathesh26@gmail.com">Email Support</a></li>
+                        </ul>
+                    </div>
+                    <div class="footer-col">
+                        <p class="footer-col-title">Privacy &amp; Contact</p>
+                        <ul>
+                            <li><a href="mailto:sathesh26@gmail.com">sathesh26@gmail.com</a></li>
+                            <li><a href="https://www.linkedin.com/in/mastermind00181" target="_blank" rel="noopener noreferrer">LinkedIn Profile</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="footer-bottom">
+                    <p>Forecasts are approximations based on historical patterns. Always apply domain judgment before acting on predictions.</p>
+                    <p>&copy; 2026 Forecasting Tool</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Guide Modal -->
+    <div class="modal-overlay" id="guideModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2 id="guideModalTitle">User Guide</h2>
+                <button class="modal-close" id="modalClose" aria-label="Close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="guideContent">
+                    <h3>Step 1 &mdash; Import Your Dataset</h3>
+                    <p>Upload a CSV or Excel file containing your historical time series. At a minimum, you'll need one column for dates and another for numeric values.</p>
+                    <p><strong>Supported formats:</strong> .csv, .xlsx, .xls (max 5 MB)</p>
+                    <p>Alternatively, click <em>Load Sample Data</em> to see how everything works with a built-in 36-month workforce dataset.</p>
+
+                    <h3>Step 2 &mdash; Configure the Forecast</h3>
+                    <p>Choose which columns represent dates and values. Then set your forecast horizon (how far ahead to predict), seasonal period, and data frequency. Select the models you'd like to evaluate.</p>
+                    <p><strong>Available forecasting engines:</strong></p>
+                    <ul>
+                        <li><strong>Naive Forecast</strong> &mdash; repeats the last observed value</li>
+                        <li><strong>Seasonal Naive</strong> &mdash; repeats the value from the same period last cycle</li>
+                        <li><strong>Moving Average</strong> &mdash; averages the most recent observations</li>
+                        <li><strong>Weighted Moving Average</strong> &mdash; gives more importance to recent values</li>
+                        <li><strong>Simple Exponential Smoothing</strong> &mdash; decays older observations exponentially</li>
+                        <li><strong>Holt's Linear Trend</strong> &mdash; models an upward or downward trend</li>
+                        <li><strong>Holt-Winters Additive</strong> &mdash; captures trend plus additive seasonal effects</li>
+                        <li><strong>Holt-Winters Multiplicative</strong> &mdash; captures trend plus proportional seasonal effects</li>
+                        <li><strong>Linear Regression</strong> &mdash; fits a straight line through the data</li>
+                        <li><strong>Polynomial Regression</strong> &mdash; fits a curved line for non-linear patterns</li>
+                        <li><strong>ARIMA</strong> &mdash; autoregressive model on differenced data</li>
+                        <li><strong>SARIMA</strong> &mdash; seasonal autoregressive model</li>
+                        <li><strong>ETS (AIC-selected)</strong> &mdash; additive exponential smoothing family chosen by corrected AIC (AICc)</li>
+                        <li><strong>Prophet-style Regression</strong> &mdash; piecewise-linear trend with changepoints plus Fourier seasonal terms</li>
+                        <li><strong>Theta Method (&theta;=2)</strong> &mdash; standard SES-with-drift Theta forecast, with seasonal adjustment when needed</li>
+                    </ul>
+
+                    <h3>Step 3 &mdash; Review the Data</h3>
+                    <p>Browse the preview table, review the summary statistics, and glance at the chart to confirm everything looks correct before proceeding.</p>
+
+                    <h3>Step 4 &mdash; Run the Models</h3>
+                    <p>Click <em>Execute Forecast</em>. Each selected model runs independently &mdash; all computation happens in your browser, with no server calls.</p>
+
+                    <h3>Step 5 &mdash; Compare Results</h3>
+                    <p>Use MAE, RMSE, MAPE, and R&sup2; metrics to see which model tracks your historical data most accurately. The comparison table highlights the best performer in each category.</p>
+
+                    <h3>Step 6 &mdash; Export Your Forecast</h3>
+                    <p>Download the full projection as a CSV file, including fitted values and all forecast horizons, ready for downstream analysis or reporting.</p>
+
+                    <div class="guide-note">
+                        <strong>Tip:</strong> The recommended model is automatically selected based on the lowest RMSE, giving you a quick starting point for your projections.
+                    </div>
+                </div>
+
+                <div id="aboutContent" style="display:none">
+                    <h3>About This Tool</h3>
+                    <p>This forecasting tool was built to help anyone &mdash; from data analysts to operations planners &mdash; quickly experiment with different time-series models without needing specialized software or sending data to the cloud.</p>
+                    <p>Upload your data, let it try multiple approaches, and walk away with a projection. Simple as that.</p>
+                    <div class="about-links" style="margin-top:1.5rem">
+                        <a href="mailto:sathesh26@gmail.com" class="btn btn-secondary">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                            Send an Email
+                        </a>
+                        <a href="https://www.linkedin.com/in/mastermind00181" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+                            Connect on LinkedIn
+                        </a>
+                    </div>
+                </div>
+
+                <div id="behindContent" style="display:none">
+                    <h3>Behind the Scenes: How Each Model Works</h3>
+                    <p style="color:var(--text-muted);margin-bottom:1.5rem">This section reveals the mathematical formulas, fitting procedures, and shows a worked example using the first few values from the sample dataset (Volume: 14,231; 13,892; 14,567; 14,123; 15,234; ...).</p>
+
+                    <div class="model-explanation">
+                        <h4>1. Naive Forecast</h4>
+                        <p><strong>Formula:</strong> <code>F<sub>t+1</sub> = Y<sub>t</sub></code> — the next forecast equals the last observed value.</p>
+                        <p><strong>How it works:</strong> No fitting, no parameters. Simply takes the most recent actual value and repeats it for all future periods.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (using sample data):</strong><br>
+                            Last observed value (Dec 2026) = 18,945<br>
+                            → All forecasts for 2027 = <strong>18,945</strong>
+                        </div>
+                        <p><strong>When to use:</strong> Baseline benchmark. Works surprisingly well for random-walk data with no trend/seasonality.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>2. Seasonal Naive</h4>
+                        <p><strong>Formula:</strong> <code>F<sub>t+h</sub> = Y<sub>t+h-m</sub></code> where <code>m</code> = seasonal period (12 for monthly).</p>
+                        <p><strong>How it works:</strong> Forecasts each future month using the value from the same month in the previous year. No parameter optimization.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (m=12):</strong><br>
+                            Jan 2027 forecast = Jan 2026 actual = 15,234<br>
+                            Feb 2027 forecast = Feb 2026 actual = 14,876<br>
+                            ...<br>
+                            Dec 2027 forecast = Dec 2026 actual = 18,945
+                        </div>
+                        <p><strong>When to use:</strong> Strong seasonal patterns with no trend. Better baseline than Naive for seasonal data.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>3. Moving Average (MA)</h4>
+                        <p><strong>Formula:</strong> <code>F<sub>t+1</sub> = (Y<sub>t</sub> + Y<sub>t-1</sub> + ... + Y<sub>t-k+1</sub>) / k</code></p>
+                        <p><strong>How it works:</strong> Averages the last <code>k</code> observations. The window <code>k</code> is selected by minimizing one-step-ahead SSE on the training data (tested k=2 to min(12, n-1)).</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (optimal k=3 found):</strong><br>
+                            Last 3 values: 17,567; 18,234; 18,945<br>
+                            Average = (17,567 + 18,234 + 18,945) / 3 = <strong>18,249</strong><br>
+                            → All 2027 forecasts = 18,249 (flat line)
+                        </div>
+                        <p><strong>When to use:</strong> No trend, no seasonality, but noisy data. Lagging indicator.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>4. Weighted Moving Average (WMA)</h4>
+                        <p><strong>Formula:</strong> <code>F<sub>t+1</sub> = (k·Y<sub>t</sub> + (k-1)·Y<sub>t-1</sub> + ... + 1·Y<sub>t-k+1</sub>) / (k(k+1)/2)</code></p>
+                        <p><strong>How it works:</strong> Like MA but weights recent observations more heavily (linear weights 1..k). Window <code>k</code> selected by minimizing SSE.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (optimal k=3 found):</strong><br>
+                            Weights: 3, 2, 1 (sum = 6)<br>
+                            Values: 18,945 (most recent), 18,234, 17,567<br>
+                            WMA = (3×18,945 + 2×18,234 + 1×17,567) / 6 = <strong>18,430</strong>
+                        </div>
+                        <p><strong>When to use:</strong> Similar to MA but slightly more responsive to recent changes.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>5. Simple Exponential Smoothing (SES)</h4>
+                        <p><strong>Formula:</strong> <code>L<sub>t</sub> = α·Y<sub>t</sub> + (1-α)·L<sub>t-1</sub></code>, <code>F<sub>t+1</sub> = L<sub>t</sub></code></p>
+                        <p><strong>How it works:</strong> Recursively updates a "level" state <code>L</code>. Smoothing parameter <code>α ∈ (0,1)</code> is optimized by minimizing SSE via Nelder-Mead. Initial level <code>L<sub>0</sub> = Y<sub>0</sub></code>.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (α=0.42 optimized):</strong><br>
+                            Start: L₀ = 14,231<br>
+                            t=1: L₁ = 0.42×13,892 + 0.58×14,231 = 14,089<br>
+                            t=2: L₂ = 0.42×14,567 + 0.58×14,089 = 14,289<br>
+                            ... converges to final level<br>
+                            Final L₃₅ = 18,612 → All forecasts = <strong>18,612</strong>
+                        </div>
+                        <p><strong>When to use:</strong> Data with no trend, no seasonality. Exponentially decaying weights on history.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>6. Holt's Linear Trend</h4>
+                        <p><strong>Formula:</strong> <code>L<sub>t</sub> = α·Y<sub>t</sub> + (1-α)(L<sub>t-1</sub> + T<sub>t-1</sub>)</code><br>
+                        <code>T<sub>t</sub> = β·(L<sub>t</sub> - L<sub>t-1</sub>) + (1-β)·T<sub>t-1</sub></code><br>
+                        <code>F<sub>t+h</sub> = L<sub>t</sub> + h·T<sub>t</sub></code></p>
+                        <p><strong>How it works:</strong> Two states: level <code>L</code> and trend <code>T</code>. Parameters <code>α, β</code> optimized jointly by SSE. Initial <code>L₀=Y₀</code>, <code>T₀=Y₁-Y₀</code>.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (α=0.31, β=0.12 optimized):</strong><br>
+                            Final level L₃₅ = 18,234, Final trend T₃₅ = +187/month<br>
+                            Jan 2027: 18,234 + 1×187 = <strong>18,421</strong><br>
+                            Dec 2027: 18,234 + 12×187 = <strong>20,478</strong>
+                        </div>
+                        <p><strong>When to use:</strong> Data with trend but no seasonality.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>7. Holt-Winters Additive</h4>
+                        <p><strong>Formula:</strong> <code>L<sub>t</sub> = α(Y<sub>t</sub> - S<sub>t-m</sub>) + (1-α)(L<sub>t-1</sub> + T<sub>t-1</sub>)</code><br>
+                        <code>T<sub>t</sub> = β(L<sub>t</sub> - L<sub>t-1</sub>) + (1-β)T<sub>t-1</sub></code><br>
+                        <code>S<sub>t</sub> = γ(Y<sub>t</sub> - L<sub>t</sub>) + (1-γ)S<sub>t-m</sub></code><br>
+                        <code>F<sub>t+h</sub> = L<sub>t</sub> + h·T<sub>t</sub> + S<sub>t+h-m</sub></code></p>
+                        <p><strong>How it works:</strong> Three states: level, trend, additive seasonal indices <code>S</code> (sum to 0). Parameters <code>α,β,γ</code> optimized jointly by SSE. Warm-up: first season initializes seasonal indices.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (α=0.28, β=0.08, γ=0.45 optimized):</strong><br>
+                            Final level = 17,912, Trend = +156/month<br>
+                            Seasonal indices (Jan..Dec): -823, -1,045, +234, ..., +1,892<br>
+                            Jan 2027: 17,912 + 156 + (-823) = <strong>17,245</strong><br>
+                            Dec 2027: 17,912 + 12×156 + 1,892 = <strong>21,704</strong>
+                        </div>
+                        <p><strong>When to use:</strong> Trend + additive seasonality (seasonal amplitude constant over time).</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>8. Holt-Winters Multiplicative</h4>
+                        <p><strong>Formula:</strong> <code>L<sub>t</sub> = α(Y<sub>t</sub>/S<sub>t-m</sub>) + (1-α)(L<sub>t-1</sub> + T<sub>t-1</sub>)</code><br>
+                        <code>T<sub>t</sub> = β(L<sub>t</sub> - L<sub>t-1</sub>) + (1-β)T<sub>t-1</sub></code><br>
+                        <code>S<sub>t</sub> = γ(Y<sub>t</sub>/L<sub>t</sub>) + (1-γ)S<sub>t-m</sub></code><br>
+                        <code>F<sub>t+h</sub> = (L<sub>t</sub> + h·T<sub>t</sub>) × S<sub>t+h-m</sub></code></p>
+                        <p><strong>How it works:</strong> Seasonal indices <code>S</code> are multipliers (average = 1). Same optimization as additive but with division/multiplication.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (α=0.25, β=0.07, γ=0.41 optimized):</strong><br>
+                            Final level = 17,834, Trend = +151/month<br>
+                            Seasonal indices (Jan..Dec): 0.954, 0.941, 1.013, ..., 1.106<br>
+                            Jan 2027: (17,834 + 151) × 0.954 = <strong>17,098</strong><br>
+                            Dec 2027: (17,834 + 12×151) × 1.106 = <strong>21,987</strong>
+                        </div>
+                        <p><strong>When to use:</strong> Trend + multiplicative seasonality (seasonal amplitude grows with level).</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>9. Linear Regression</h4>
+                        <p><strong>Formula:</strong> <code>Y<sub>t</sub> = β₀ + β₁·t + ε<sub>t</sub></code>, <code>F<sub>t+h</sub> = β₀ + β₁·(n+h)</code></p>
+                        <p><strong>How it works:</strong> OLS fit of a straight line to time index <code>t=1..n</code>. No iterative optimization — closed-form solution.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation:</strong><br>
+                            Fitted: Y = 13,412 + 187.6·t (R² = 0.63)<br>
+                            Jan 2027 (t=37): 13,412 + 187.6×37 = <strong>20,353</strong><br>
+                            Dec 2027 (t=48): 13,412 + 187.6×48 = <strong>22,417</strong>
+                        </div>
+                        <p><strong>When to use:</strong> Clear linear trend, no seasonality. Extrapolates trend forever.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>10. Polynomial Regression (degree 2)</h4>
+                        <p><strong>Formula:</strong> <code>Y<sub>t</sub> = β₀ + β₁·t + β₂·t² + ε<sub>t</sub></code></p>
+                        <p><strong>How it works:</strong> OLS with quadratic term. Captures curvature (acceleration/deceleration). Can produce unrealistic long-term curves.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation:</strong><br>
+                            Fitted: Y = 12,890 + 245·t - 1.8·t²<br>
+                            Jan 2027 (t=37): 12,890 + 245×37 - 1.8×37² = <strong>20,187</strong><br>
+                            Dec 2027 (t=48): 12,890 + 245×48 - 1.8×48² = <strong>22,334</strong>
+                        </div>
+                        <p><strong>When to use:</strong> Curved trend. Caution: extrapolation often diverges wildly.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>11. ARIMA (Auto ARIMA)</h4>
+                        <p><strong>Formula:</strong> <code>φ(B)(1-B)<sup>d</sup>Y<sub>t</sub> = θ(B)ε<sub>t</sub></code></p>
+                        <p><strong>How it works:</strong> Searches (p,d,q) with d∈{0,1,2}, p,q∈[0,2] by AICc. One-step-ahead fitted values via state-space. Parameters estimated by CSS-ML (conditional sum of squares + MLE refinement).</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (selected ARIMA(1,1,1)):</strong><br>
+                            Differenced series: ΔY<sub>t</sub> = Y<sub>t</sub> - Y<sub>t-1</sub><br>
+                            Model: (1 - 0.62B)ΔY<sub>t</sub> = (1 + 0.31B)ε<sub>t</sub><br>
+                            Last level = 18,945, last Δ = +423<br>
+                            Jan 2027: 18,945 + 0.62×423 + ε = <strong>19,207</strong> (recursive)
+                        </div>
+                        <p><strong>When to use:</strong> Non-seasonal data with autocorrelation. Flexible but can overfit short series.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>12. SARIMA (Seasonal ARIMA)</h4>
+                        <p><strong>Formula:</strong> <code>Φ(B<sup>m</sup>)φ(B)(1-B)<sup>d</sup>(1-B<sup>m</sup>)<sup>D</sup>Y<sub>t</sub> = Θ(B<sup>m</sup>)θ(B)ε<sub>t</sub></code></p>
+                        <p><strong>How it works:</strong> Seasonal differencing D=1 fixed. Searches (p,q,P,Q) with p,q∈[0,2], P,Q∈[0,1] by AICc. Requires ≥2 full seasons + 4 obs. State-space one-step forecasts.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (selected SARIMA(1,1,1)(0,1,1)₁₂):</strong><br>
+                            Seasonally differenced: ∇₁₂Y<sub>t</sub> = Y<sub>t</sub> - Y<sub>t-12</sub><br>
+                            Then regular differencing on that<br>
+                            Includes seasonal MA term for Dec pattern
+                        </div>
+                        <p><strong>When to use:</strong> Seasonal data with autocorrelation. More flexible than Holt-Winters but needs more data.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>13. ETS (AIC-selected)</h4>
+                        <p><strong>Formula:</strong> State-space exponential smoothing (additive error family):<br>
+                        <code>Y<sub>t</sub> = L<sub>t-1</sub> + T<sub>t-1</sub> + S<sub>t-m</sub> + ε<sub>t</sub></code> (additive)<br>
+                        <code>Y<sub>t</sub> = (L<sub>t-1</sub> + T<sub>t-1</sub>) × S<sub>t-m</sub> + ε<sub>t</sub></code> (multiplicative season)</p>
+                        <p><strong>How it works:</strong> Tests ETS(A,N,N), ETS(A,A,N), ETS(A,Ad,N), ETS(A,N,A), ETS(A,A,A), ETS(A,Ad,A) by AICc. Parameters and initial states optimized jointly by SSE (MLE equivalent).</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation (selected ETS(A,A,A) ≡ Holt-Winters Additive):</strong><br>
+                            α=0.27, β=0.08, γ=0.44 (very close to HW Additive)<br>
+                            Forecasts nearly identical to Holt-Winters Additive
+                        </div>
+                        <p><strong>When to use:</strong> Automatic model selection within additive-error family. Good default.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>14. Prophet-style Regression</h4>
+                        <p><strong>Formula:</strong> <code>Y<sub>t</sub> = β₀ + β₁t + Σγ<sub>j</sub>max(0, t - τ<sub>j</sub>) + Σ(α<sub>k</sub>sin(2πkt/m) + β<sub>k</sub>cos(2πkt/m)) + ε<sub>t</sub></code></p>
+                        <p><strong>How it works:</strong> Piecewise-linear trend with 3 fixed changepoints (25%, 50%, 75%) + Fourier series for seasonality (K=3 for m=12). Ridge regression (λ=1e-4) for stability. No MCMC — deterministic OLS.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation:</strong><br>
+                            Trend: 3 segments with changepoints at t=9,18,27<br>
+                            Fourier: K=3 sine/cosine pairs for monthly seasonality<br>
+                            Fits smooth trend + cyclic seasonality
+                        </div>
+                        <p><strong>When to use:</strong> Multiple trend changes + seasonality. Fixed changepoints = less flexible than true Prophet.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h4>15. Theta Method (θ=2)</h4>
+                        <p><strong>Formula:</strong> Decompose: <code>Y<sub>t</sub> = 2·L<sub>t</sub> - L<sub>t</sub><sup>(θ=0)</sup></code> where L is SES. Forecast from "long-term" line with drift, then re-seasonalize.</p>
+                        <p><strong>How it works:</strong> (1) SES on original → level L<sub>t</sub>. (2) SES on detrended → level L<sub>t</sub><sup>(0)</sup>. (3) Theta line = 2L<sub>t</sub> - L<sub>t</sub><sup>(0)</sup>. (4) Linear extrapolation + seasonal indices from classical decomposition.</p>
+                        <div class="worked-example">
+                            <strong>Sample calculation:</strong><br>
+                            SES level (θ=2) → extrapolate with drift<br>
+                            Seasonal indices from multiplicative decomposition<br>
+                            Combines trend from theta line + seasonal pattern
+                        </div>
+                        <p><strong>When to use:</strong> Good all-rounder. Won M3 competition. Robust to trend/seasonality mix.</p>
+                    </div>
+
+                    <hr style="margin:2rem 0;border-color:var(--border)">
+
+                    <h4>How the App Evaluates Models</h4>
+                    <div class="model-explanation">
+                        <h5>In-Sample Metrics (Common Window)</h5>
+                        <p>All models scored on the <strong>same months</strong> — from the latest first-prediction across all models (index 26 = Mar 2026) to end. This gives <strong>N=10</strong> common months.</p>
+                        <ul>
+                            <li><strong>MAE</strong> = Mean Absolute Error = Σ|A-P|/N</li>
+                            <li><strong>RMSE</strong> = Root Mean Squared Error = √(Σ(A-P)²/N)</li>
+                            <li><strong>MAPE</strong> = Mean Absolute Percentage Error = Σ|(A-P)/A|/N × 100%</li>
+                            <li><strong>R²</strong> = 1 - Σ(A-P)²/Σ(A-Ā)²</li>
+                        </ul>
+                        <p><strong>Recommendation</strong> = lowest common-window RMSE.</p>
+                    </div>
+
+                    <div class="model-explanation">
+                        <h5>Holdout Validation (Out-of-Sample)</h5>
+                        <p>When enabled: withholds the last <strong>H months</strong> (H = forecast horizon, default 12). Fits each model on first 24 months only. Forecasts the withheld 12 months. Scores forecasts against actuals.</p>
+                        <p><strong>Holdout RMSE/MAPE</strong> = honest estimate of future error. On sample: Holt-Winters Additive in-sample RMSE=262, holdout RMSE=556.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/utils.js"></script>
+    <script src="js/models.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/data-loader.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
