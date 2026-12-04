@@ -19,42 +19,6 @@ A browser-based time-series forecasting application that runs entirely in your b
 
 ---
 
-## Quick Start
-
-### Option 1: Open directly (simplest)
-
-Double-click `index.html` or run:
-
-```bash
-# Windows
-start index.html
-
-# macOS
-open index.html
-
-# Linux
-xdg-open index.html
-```
-
-> Works over `file://` — the app reads uploads via `FileReader`. Only Google Fonts needs internet (falls back to system font offline).
-
-### Option 2: Local web server (recommended)
-
-```bash
-cd forecasting-tool
-python -m http.server 8765
-# or: npx serve .
-# or: npx http-server -p 8765
-```
-
-Open http://127.0.0.1:8765
-
-### Option 3: VS Code Live Server
-
-Right-click `index.html` → **Open with Live Server** (auto-reloads on save).
-
----
-
 ## Usage
 
 1. **Load data** — Click **Load Sample Data** to try the built-in 36-month dataset, or drag your own CSV/Excel file
@@ -113,58 +77,6 @@ forecasting-tool/
 ```
 
 Script load order in `index.html`: `utils → models → charts → data-loader → app`.
-
----
-
-## Automated Verification (headless)
-
-```bash
-node dev/verify-models.js         # All 15 models → metric table (own ranges)
-node dev/audit-metrics.js         # Independent metric arithmetic
-node dev/audit-common-window.js   # Like-for-like ranking on common window
-node dev/compute-walkthrough.js   # Every intermediate value
-node dev/holdout.js               # 24-month train / 12-month test
-python dev/audit_reference.py     # Optional: NumPy/statsmodels/sklearn cross-check
-```
-
----
-
-## Customization
-
-| To change… | Edit |
-|------------|------|
-| Colours / theme | `css/styles.css` — `:root` custom properties |
-| Chart colours | `js/charts.js` — `colors[]` palette |
-| App name / branding | `index.html` — `<title>`, `.logo-icon`, `.logo-label`, `.logo-name`, `<h1>`, footer |
-| Contact links | `index.html` — `mailto:` and LinkedIn (header, guide modal, footer) |
-| Default horizon / seasonality | `index.html` — `<input id="horizon">`, `<select id="seasonalPeriod">` |
-| Model checklist | `index.html` — `[data-model]` checkboxes |
-| Add a new model | `js/models.js` method + one line in `Models.runAll` + checkbox |
-| Sample dataset | `js/data-loader.js` → `generateSampleData()` |
-| Export filename | `js/app.js` → `exportCsv()` |
-| Metric definitions | `js/utils.js` → `mae / rmse / mape / r2` |
-| Holdout split / default | `js/app.js` → `computeValidation()` and `#validationMode` checkbox |
-
-### Adding a model (3 touch points)
-
-```html
-<!-- 1. index.html, inside .checkbox-group -->
-<label class="checkbox"><input type="checkbox" checked data-model="my_model"/> My Model</label>
-```
-
-```js
-// 2. js/models.js — must return { name, fitted, forecast }
-myModel(data, horizon, sp) {
-  const fitted = new Array(data.length).fill(null);
-  const forecast = new Array(horizon).fill(Utils.mean(data));
-  return { name: 'My Model', fitted, forecast };
-}
-
-// 3. js/models.js → runAll()
-if (models.my_model) r.push(this.myModel(data, horizon, sp));
-```
-
-The comparison table, chart, insights, model dropdown, and CSV export pick it up automatically.
 
 ---
 
